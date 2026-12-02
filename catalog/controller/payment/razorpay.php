@@ -58,10 +58,7 @@ class ControllerPaymentRazorpay extends Controller
             $razorpay_signature  = $this->request->request[self::RAZORPAY_SIGNATURE];
             $merchant_order_id   = $this->request->request['merchant_order_id'];
 
-            $order_info = $this->model_checkout_order->getOrder($merchant_order_id);
-
             $success = false;
-            $error = 'Payment failed. Please try again.';
 
             try
             {
@@ -70,7 +67,7 @@ class ControllerPaymentRazorpay extends Controller
             }
             catch (Errors\SignatureVerificationError $e)
             {
-                $error = 'ARASTTA_ERROR: Payment to Razorpay Failed. ' . $e->getMessage();
+                // An invalid signature cannot establish which order this request belongs to.
             }
 
             if ($success === true) {
@@ -87,7 +84,6 @@ class ControllerPaymentRazorpay extends Controller
                 echo '</html>'."\n";
                 exit();
             } else {
-                $this->model_checkout_order->addOrderHistory($this->request->request['merchant_order_id'], 10, $error.' Payment Failed! Check Razorpay dashboard for details of Payment Id:'.$razorpay_payment_id);
                 echo '<html>'."\n";
                 echo '<head>'."\n";
                 echo '  <meta http-equiv="Refresh" content="0; url='.$this->url->link('checkout/failure').'">'."\n";
@@ -141,10 +137,7 @@ class ControllerPaymentRazorpay extends Controller
                 }
                 catch (Errors\SignatureVerificationError $e)
                 {
-                    $this->load->model('checkout/order');
-
-                    $this->model_checkout_order->addOrderHistory($data['payload']['order']['entity']['notes']['arastta_order_id'], 10, $e->getMessage().' Payment Failed! Check Razorpay dashboard for details of Payment Id:'.$data['payload']['payment']['entity']['id']);
-
+                    // The unsigned payload cannot identify an order to update.
                     return;
                 }
 
